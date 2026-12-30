@@ -162,7 +162,6 @@ function marks(){
  const defaultLabel=voices[0]?`Default · ${voiceLabel(voices[0],0)}`:"Default";
  $("vbox").innerHTML=btn("",defaultLabel,!cur)
   +extra.map((v,i)=>btn(v.voiceURI,voiceLabel(v,i+1),v.voiceURI===cur)).join("")
-  +(voices.length<2?'<p class="sub">Phone-e aro German voice install korle ekhane dekhabe.</p>':"")
   +`<div class="speed"><label for="speed">Speed: <b id="spv">${speedName()}</b></label><input type="range" id="speed" min="0.5" max="1.5" step="0.1" value="${speed}"><div><span>Slow</span><span>Normal</span><span>Fast</span></div></div>`;
 }
 const sample="Guten Tag! Wie geht es dir?";
