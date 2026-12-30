@@ -72,7 +72,6 @@ label{display:block;font-size:14px;color:var(--mute)}
 <div id="vbox" class="sublist" hidden></div>
 <button type="button" data-open="cbox" aria-expanded="false">Creator Info</button>
 <div id="cbox" class="sublist" hidden><a id="creator" class="btn" target="_blank" rel="noopener">Alamgir Hosen</a><button type="button" id="cedit" hidden>✎ Edit</button></div>
-<div id="account"></div>
 </nav>
 <div class="row"><button data-m="list">Lesen</button><button data-m="mean">Wort Spiel</button><button data-m="art">Artikel Spiel</button><button data-m="rule">Artikel Rule</button></div>
 <div class="row" id="filters"><select id="kap" aria-label="Kapitel"></select><select id="pos" aria-label="Word type"></select></div>
@@ -92,7 +91,6 @@ const END={die:"schaft tion keit heit ung tät ei ie in ik ur e",der:"ismus ling
 const KN=["","Guten Tag!","Freunde, Kollegen und ich","In Hamburg","Guten Appetit!","Alltag und Familie","Zeit mit Freunden","Arbeitsalltag","Fit und gesund","Meine Wohnung","Studium und Beruf","Die Jacke gefällt mir!","Ab in den Urlaub!"];
 const $=id=>document.getElementById(id);
 let READ=null,saveRead,W=[],mode="list",pool=[],queue=[],cur,lives,score,streak,n,done,shown=50;
-let cloudProgress=null,saveCloudProgress=null;
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const esc=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const split=w=>{const m=w.de.match(/^(der|die|das) (.+)$/);return m?[m[1],m[2]]:["",w.de]};
@@ -109,13 +107,8 @@ function paint(w){
  return `<span class="${a}">${a}</span> ${html}${g&&g!==a?'<span class="ex">Ausnahme</span>':""}`;
 }
 const key=()=>`best-${mode}-${$("kap").value}-${$("pos").value}`;
-const get=()=>cloudProgress?+(cloudProgress.best?.[key()]||0):(()=>{try{return +localStorage.getItem(key())||0}catch(e){return 0}})();
+const get=()=>{try{return +localStorage.getItem(key())||0}catch(e){return 0}};
 function saveBest(value){
- if(cloudProgress){
-  cloudProgress.best[key()]=value;
-  saveCloudProgress?.().catch(err=>{console.error("Progress save failed:",err);alertLine("Progress cloud-e save hoyni. Internet/firestore rules check korun.")});
-  return;
- }
  try{localStorage.setItem(key(),value)}catch(e){console.error("Best score save failed:",e)}
 }
 function filtered(){const k=+$("kap").value,p=$("pos").value;return W.filter(w=>(!k||w.k===k)&&(p===""||w.pos===p))}
@@ -211,16 +204,9 @@ async function loadCreator(id,db){
  else try{c=JSON.parse(localStorage.getItem("creator"))}catch(e){}
  showCreator(c||{name:"Alamgir Hosen",fb:"https://www.facebook.com/share/1JpTituED5/"});
 }
-const drawer=open=>{$("panel").hidden=$("shade").hidden=!open;$("menu").setAttribute("aria-expanded",open);if(open){marks();account()}};
+const drawer=open=>{$("panel").hidden=$("shade").hidden=!open;$("menu").setAttribute("aria-expanded",open);if(open)marks()};
 $("menu").onclick=()=>drawer(true);$("shade").onclick=()=>drawer(false);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")drawer(false)});
-// signing in is handled by Claude itself; the page never asks for a password
-let signedIn=false;
-// this page cannot reach Google or Facebook; the installed app replaces account() with the real login
-function account(){
- $("account").innerHTML='<button type="button" id="lbtn" aria-expanded="false">Login Account</button><div id="lbox" class="sublist" hidden><button type="button">Login with Google</button><button type="button">Login with Facebook</button></div>';
- const box=$("lbox");$("lbtn").onclick=()=>{box.hidden=!box.hidden;$("lbtn").setAttribute("aria-expanded",!box.hidden)};
-}
 if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=()=>marks();
 function alertLine(t){$("msg").textContent=t;$("msg").scrollIntoView({block:"nearest"})}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-say]");if(!b)return;
@@ -315,7 +301,6 @@ async function loadLabels(){
  if(id){doc=db.doc("data/users/"+id+"/labels");const snap=await doc.get();if(snap.exists)t=snap.data().t}
  else t=localGet();
  if(t)show(t);
- signedIn=!!id;if(!$("panel").hidden)account();
  await loadCreator(id,db);
  await loadRead(id,db);
 }
@@ -327,90 +312,4 @@ fetch("words.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
 }).catch(()=>$("msg").textContent="Word load hoy ni. Page ta reload koro.");
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
-<script src="firebase-config.js"></script>
-<script>
-// Social sign-in; Firebase provider configuration is supplied separately.
-(()=>{
- let current=null,opened=false,busy=false,message="";
- let auth=null,authApi=null,storeApi=null,db=null,authReady=false;
- const cfg=window.WORT_QUEST_FIREBASE_CONFIG||{};
- const configured=["apiKey","authDomain","projectId","appId"].every(k=>typeof cfg[k]==="string"&&cfg[k].trim()&&!cfg[k].includes("YOUR_"));
- const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt)n.textContent=txt;if(cls)n.className=cls;if(tag==="button")n.type="button";return n};
- async function loadProgress(user){
-  const ref=storeApi.doc(db,"progress",user.uid),snap=await storeApi.getDoc(ref);
-  const data=snap.exists()?snap.data():{},best={};
-  if(data.best&&typeof data.best==="object")for(const [k,v] of Object.entries(data.best))if(Number.isFinite(v)&&v>=0)best[k]=v;
-  cloudProgress={best};
-  READ=new Set(Array.isArray(data.read)?data.read.filter(Number.isInteger):[]);
-  saveCloudProgress=()=>storeApi.setDoc(ref,{read:[...READ],best:{...cloudProgress.best}},{merge:true});
-  saveRead=async()=>{await saveCloudProgress()};
-  if(!snap.exists())await saveCloudProgress();
-  if(W.length&&mode==="list")list();
- }
- async function setupAuth(){
-  if(authReady)return;
-  if(!configured)throw new Error("Firebase Auth config set kora hoyni.");
-  const [appApi,authMod,firestoreMod]=await Promise.all([
-   import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
-   import("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js"),
-   import("https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js")
-  ]);
-  const app=appApi.getApps().length?appApi.getApp():appApi.initializeApp(cfg);
-  auth=authMod.getAuth(app);authApi=authMod;storeApi=firestoreMod;db=firestoreMod.getFirestore(app);authReady=true;
-  authMod.onAuthStateChanged(auth,async user=>{
-   current=user;
-   try{
-    if(user)await loadProgress(user);
-    else{cloudProgress=null;saveCloudProgress=null;await loadRead(null,null)}
-    message="";
-   }catch(err){
-    console.error("User progress load failed:",err);
-    message="Progress load hoyni. Firestore setup/rules check korun.";
-   }
-   render();
-  });
- }
- async function signIn(kind){
-  if(busy)return;
-  busy=true;message="Connecting…";render();
-  try{
-   await setupAuth();
-   const provider=kind==="google"?new authApi.GoogleAuthProvider():new authApi.FacebookAuthProvider();
-   await authApi.signInWithPopup(auth,provider);
-   message="";
-  }catch(err){
-   console.error("Social login failed:",err);
-   message=err.message==="Firebase Auth config set kora hoyni."
-    ?"Google/Facebook login-er Firebase config ekhono set kora hoyni."
-    :"Login hoyni. Firebase provider, app ID, ebong authorized domain check korun.";
-  }finally{busy=false;render()}
- }
- async function signOut(){
-  try{await authApi.signOut(auth);message=""}
-  catch(err){console.error("Logout failed:",err);message="Logout hoyni. Abar cheshta korun."}
-  render();
- }
- function render(){
-  const box=$("account");if(!box)return;
-  if(current){
-   const main=el("button",current.displayName||current.email||"Account");
-   main.setAttribute("aria-expanded",String(opened));main.onclick=()=>{opened=!opened;render()};
-   const sub=el("div","","sublist");sub.hidden=!opened;
-   sub.append(el("p","Logged in as "+(current.displayName||current.email||"Google/Facebook user")));
-   const out=el("button","Logout");out.onclick=signOut;sub.append(out);
-   if(message){const status=el("p",message,"hint");status.setAttribute("role","status");sub.append(status)}
-   box.replaceChildren(main,sub);
-  }else{
-   const google=el("button",busy?"Connecting…":"Continue with Google");
-   const facebook=el("button",busy?"Connecting…":"Continue with Facebook");
-   google.disabled=facebook.disabled=busy;
-   google.onclick=()=>signIn("google");facebook.onclick=()=>signIn("facebook");
-   if(message){const status=el("p",message,"hint");status.setAttribute("role","status");box.replaceChildren(google,facebook,status)}
-   else box.replaceChildren(google,facebook);
-  }
- }
- account=render;
- render();
- if(configured)setupAuth().catch(err=>{console.error("Firebase Auth setup failed:",err);message="Firebase Auth setup check korun.";render()});
-})();
-</script></body></html>
+</body></html>
