@@ -2,6 +2,8 @@
 
 Static web/PWA version of the Wort Quest vocabulary game.
 
+The voice menu lists German voices exposed by the device. Additional male/female voices must be installed in the phone's text-to-speech settings; the browser does not reliably report gender for every voice.
+
 ## Google and Facebook sign-in and saved progress
 
 The login menu uses Firebase Authentication popup sign-in, and saves each signed-in user's read-word list and best scores in Firestore under their Firebase UID. To enable it:

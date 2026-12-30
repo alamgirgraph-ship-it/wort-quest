@@ -163,10 +163,13 @@ const german=()=>(window.speechSynthesis?.getVoices()||[]).filter(v=>/^de/i.test
 let picked="",speed=1;try{picked=localStorage.getItem("voiceid")||"";speed=+localStorage.getItem("speed")||1}catch(e){}
 const speedName=()=>speed===1?"Normal":speed+"x";
 function marks(){
- const extra=german().slice(1),cur=extra.some(v=>v.voiceURI===picked)?picked:"";
+ const voices=german(),extra=voices.slice(1),cur=extra.some(v=>v.voiceURI===picked)?picked:"";
  const btn=(v,label,on)=>`<button type="button" data-v="${esc(v)}" aria-pressed="${on}">${esc(label)}</button>`;
- $("vbox").innerHTML=btn("","Default",!cur)
-  +extra.map((v,i)=>btn(v.voiceURI,`Voice ${i+2} (${v.lang.replace("_","-")})`,v.voiceURI===cur)).join("")
+ const voiceLabel=(v,i)=>`${v.name||`German voice ${i+1}`} (${v.lang.replace("_","-")})${v.gender==="male"?" · Male":v.gender==="female"?" · Female":""}`;
+ const defaultLabel=voices[0]?`Default · ${voiceLabel(voices[0],0)}`:"Default";
+ $("vbox").innerHTML=btn("",defaultLabel,!cur)
+  +extra.map((v,i)=>btn(v.voiceURI,voiceLabel(v,i+1),v.voiceURI===cur)).join("")
+  +(voices.length<2?'<p class="sub">Phone-e aro German voice install korle ekhane dekhabe.</p>':"")
   +`<div class="speed"><label for="speed">Speed: <b id="spv">${speedName()}</b></label><input type="range" id="speed" min="0.5" max="1.5" step="0.1" value="${speed}"><div><span>Slow</span><span>Normal</span><span>Fast</span></div></div>`;
 }
 const sample="Guten Tag! Wie geht es dir?";
