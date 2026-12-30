@@ -1,0 +1,362 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#121722"><link rel="apple-touch-icon" href="icon-192.png"><style>body{margin:0}[hidden]{display:none!important}</style><title>Wort Quest</title>
+<meta name="claude:search" content="German A1 vocabulary game with chapter-wise word lists, English and Bangla meanings, pronunciation, der die das quiz and highlighted noun endings.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Hind+Siliguri:wght@400;600&display=swap">
+<style>
+/* one column: mode switch, score line, word card, answers */
+:root{--bg:#eef1f6;--card:#fff;--fg:#172033;--mute:#5c667a;--der:#1f5fbf;--die:#c2334d;--das:#1d7a4f;--line:#cfd6e2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121722;--card:#1d2433;--fg:#eef1f8;--mute:#a3adc2;--der:#7fb0ff;--die:#ff8a9c;--das:#63d39c;--line:#333d52;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121722;--card:#1d2433;--fg:#eef1f8;--mute:#a3adc2;--der:#7fb0ff;--die:#ff8a9c;--das:#63d39c;--line:#333d52;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 "Hind Siliguri",system-ui,sans-serif}
+main{max-width:440px;margin:auto;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+h1{font:800 30px "Bricolage Grotesque",system-ui,sans-serif;margin:0}
+.row{display:flex;gap:8px}.row>*{flex:1}
+button{font:600 17px "Hind Siliguri",system-ui,sans-serif;background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--der)}
+button[aria-pressed="true"]{border-color:var(--fg)}
+.stats{display:flex;justify-content:space-between;color:var(--mute);font-variant-numeric:tabular-nums}
+.card{background:var(--card);border-radius:16px;padding:28px 12px;text-align:center;border-top:6px solid var(--line)}
+.word{font:800 34px/1.2 "Bricolage Grotesque",system-ui,sans-serif;overflow-wrap:anywhere}
+.hint{color:var(--mute);min-height:24px}
+#opts{display:flex;flex-direction:column;gap:8px}
+#opts.art{flex-direction:row}#opts.art button{flex:1;font-size:22px}
+.der{color:var(--der)}.die{color:var(--die)}.das{color:var(--das)}
+button.ok{border-color:var(--das);border-width:4px}button.ok::after{content:" ✓"}
+button.no{border-color:var(--die);border-width:4px}button.no::after{content:" ✗"}
+
+select,input{font:600 16px "Hind Siliguri",sans-serif;background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:10px;padding:10px;min-width:0;width:100%}
+.row>*{min-width:0}
+h2{font:800 20px "Bricolage Grotesque",sans-serif;margin:8px 0 0}
+.item{background:var(--card);border-radius:10px;padding:8px 12px}
+.item b{font-size:18px}.sub{color:var(--mute);font-size:14px}
+mark{background:none;color:inherit;border-bottom:4px solid;border-radius:2px}
+mark.der{color:var(--der)}mark.die{color:var(--die)}mark.das{color:var(--das)}
+.ex{font-size:13px;border:1px solid var(--mute);border-radius:6px;padding:0 5px;margin-left:6px;color:var(--mute)}
+.hint:empty{display:none}
+label{display:block;font-size:14px;color:var(--mute)}
+.tick{float:right;width:22px;height:22px;padding:0;margin:8px 0 0 8px;display:flex;align-items:center;justify-content:center;background:none;border:2px solid var(--mute);border-radius:4px;font:800 17px/1 system-ui,sans-serif;color:transparent}
+.tick[aria-pressed="true"]{color:var(--das);border-color:var(--das)}
+.top{display:flex;align-items:center;gap:10px}
+#menu{flex:none;background:none;border:0;padding:8px 8px 8px 0;margin-left:-4px;display:flex}
+#menu svg{width:28px;height:28px;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+#shade{position:fixed;inset:0;background:rgb(0 0 0/.55);z-index:20}
+#panel{position:fixed;top:0;bottom:0;left:0;width:min(78%,300px);z-index:21;background:var(--bg);border-right:2px solid var(--line);display:flex;flex-direction:column;gap:10px;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 24px) 14px calc(env(safe-area-inset-bottom,0px) + 16px) calc(env(safe-area-inset-left,0px) + 14px);box-sizing:border-box}
+#panel button{text-align:left}
+#panel .btn{display:block;font-weight:600;font-size:17px;color:var(--fg);text-decoration:none;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:12px}
+#creator::before{content:"";display:inline-block;width:24px;height:24px;margin-right:10px;vertical-align:-6px;background:url(data:image/png;base64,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) center/cover}
+.sublist{display:flex;flex-direction:column;gap:8px;padding-left:16px}
+.sublist p,#account p{margin:0}
+#account{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.no-{color:var(--mute);font-variant-numeric:tabular-nums;margin-right:6px}
+#count{font-weight:600}
+.say{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;margin-left:6px;vertical-align:middle;border:0;background:none}
+.say svg{width:24px;height:24px;fill:currentColor}
+.say.playing{color:var(--der)}
+#vbox .speed{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 4px;color:var(--fg);font-weight:600}
+#vbox .speed input{width:100%;min-width:0;box-sizing:border-box;margin:0;padding:0;border:0;background:none;height:32px;accent-color:var(--der)}
+#vbox .speed div{display:flex;justify-content:space-between;font-size:13px;font-weight:400}
+#vbox .playing{color:var(--der)}
+[data-test].playing{border-color:var(--der);color:var(--der)}
+.say.playing .w{animation:wave .8s ease-in-out infinite}
+.say.playing .w2{animation-delay:.25s}
+@keyframes wave{50%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.say.playing .w{animation:none}}
+.form{display:flex;flex-direction:column;gap:8px}#msg:empty{display:none}
+#list{display:flex;flex-direction:column;gap:6px}
+</style>
+</head><body><main>
+<div class="top"><button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h17M3 12h17M3 18h9"/></svg></button><h1 id="title">Wort Quest</h1></div>
+<div id="shade" hidden></div>
+<nav id="panel" aria-label="Menu" hidden>
+<button type="button" data-open="vbox" aria-expanded="false">Voice</button>
+<div id="vbox" class="sublist" hidden></div>
+<button type="button" data-open="cbox" aria-expanded="false">Creator Info</button>
+<div id="cbox" class="sublist" hidden><a id="creator" class="btn" target="_blank" rel="noopener">Alamgir Hosen</a><button type="button" id="cedit" hidden>✎ Edit</button></div>
+<div id="account"></div>
+</nav>
+<div class="row"><button data-m="list">Lesen</button><button data-m="mean">Wort Spiel</button><button data-m="art">Artikel Spiel</button><button data-m="rule">Artikel Rule</button></div>
+<div class="row" id="filters"><select id="kap" aria-label="Kapitel"></select><select id="pos" aria-label="Word type"></select></div>
+<button id="lab" hidden>✎ Uporer lekha bodlao (ekbar)</button><div id="labbox"></div>
+<p id="msg" class="hint">Word load hocche…</p>
+<div id="quiz" hidden>
+<div class="stats"><span id="lives"></span><span id="score"></span><span id="best"></span></div>
+<div class="card"><div class="word" id="word" lang="de"></div><div class="sub" id="pron"></div><div class="hint" id="hint" aria-live="polite"></div></div>
+<div id="opts"></div>
+<button id="next" hidden></button>
+</div>
+<div id="listbox" hidden><input id="q" type="search" placeholder="Search: German, English, বাংলা" aria-label="Search"><p id="count"></p><div id="list"></div><button id="more">Aro dekhao</button></div>
+<div id="rule" hidden></div>
+</main>
+<script>
+const END={die:"schaft tion keit heit ung tät ei ie in ik ur e",der:"ismus ling ant ist er en el ig or",das:"chen ment lein nis um ma o"};
+const KN=["","Guten Tag!","Freunde, Kollegen und ich","In Hamburg","Guten Appetit!","Alltag und Familie","Zeit mit Freunden","Arbeitsalltag","Fit und gesund","Meine Wohnung","Studium und Beruf","Die Jacke gefällt mir!","Ab in den Urlaub!"];
+const $=id=>document.getElementById(id);
+let READ=null,saveRead,W=[],mode="list",pool=[],queue=[],cur,lives,score,streak,n,done,shown=50;
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const split=w=>{const m=w.de.match(/^(der|die|das) (.+)$/);return m?[m[1],m[2]]:["",w.de]};
+// ending rule: highlight matched part in the colour of the rule; flag exceptions
+function paint(w){
+ const [a,noun]=split(w);
+ if(w.pos!=="Noun"||!a)return esc(w.de);
+ const low=noun.toLowerCase();let g="",e="";
+ for(const k in END)for(const s of END[k].split(" "))if(low.endsWith(s)&&s.length>e.length){g=k;e=s}
+ let html;
+ if(e)html=esc(noun.slice(0,-e.length))+`<mark class="${g}">${esc(noun.slice(-e.length))}</mark>`;
+ else if(a==="das"&&noun.startsWith("Ge")){g="das";html=`<mark class="das">Ge</mark>${esc(noun.slice(2))}`}
+ else html=esc(noun);
+ return `<span class="${a}">${a}</span> ${html}${g&&g!==a?'<span class="ex">Ausnahme</span>':""}`;
+}
+const key=()=>`best-${mode}-${$("kap").value}-${$("pos").value}`;
+const get=()=>{try{return +localStorage.getItem(key())||0}catch(e){return 0}};
+function filtered(){const k=+$("kap").value,p=$("pos").value;return W.filter(w=>(!k||w.k===k)&&(p===""||w.pos===p))}
+function render(){
+ document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode));
+ $("filters").hidden=mode==="rule";$("pos").disabled=mode==="art";
+ $("rule").hidden=mode!=="rule";$("listbox").hidden=mode!=="list";$("quiz").hidden=true;$("msg").textContent="";
+ if(mode==="list"){shown=50;list()}else if(mode!=="rule")start();
+}
+function list(){
+ const q=$("q").value.trim().toLowerCase();
+ const f=filtered().filter(w=>!q||`${w.de} ${w.en} ${w.bn}`.toLowerCase().includes(q));
+ let h="",last="";
+ for(const w of f.slice(0,shown)){
+  const g=`Kapitel ${w.k} · ${w.pos}`;
+  if(g!==last){h+=`<h2>${g}</h2>`;last=g}
+  h+=`<div class="item">${READ?`<button class="tick" data-n="${w.n}" aria-label="Porechi" aria-pressed="${READ.has(w.n)}">✓</button>`:""}<span class="no-">${w.n}.</span><b lang="de">${paint(w)}</b>${sayBtn(w.n)}<div class="sub">${esc(w.pr)}${w.pl&&w.pl[0]!=="—"?" · "+esc(w.pl):""}</div><div>${esc(w.en)} · ${esc(w.bn)}</div></div>`;
+ }
+ $("list").innerHTML=h||"<p>Kono word paoa jay ni.</p>";
+ $("more").hidden=f.length<=shown;
+ count();
+}
+// read a word aloud with the phone's German voice
+const sayBtn=n=>`<button type="button" class="say" data-say="${n}" aria-label="Uccharon shuno"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path class="w" d="M16.5 12A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/><path class="w w2" d="M14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></button>`;
+let playing=null,waitT;
+const quiet=()=>{clearTimeout(waitT);if(playing)playing.classList.remove("playing");playing=null};
+function speak(t,btn){
+ quiet();playing=btn;btn.classList.add("playing");
+ const y=window.speechSynthesis;
+ const fail=()=>quiet();
+ if(!y)return fail();
+ const u=new SpeechSynthesisUtterance(t.replace("der/die","der oder die").replace(/\(.*?\)|…/g,"").replace(/\//g,", "));
+ u.lang="de-DE";u.rate=.85;
+ const v=german().find(x=>x.voiceURI===picked)||german()[0];if(v)u.voice=v;u.rate=.85*speed;
+ // colour goes back when this word finishes; an older word must not clear a newer button
+ const mine=()=>y.current===u;y.current=u;
+ u.onstart=()=>clearTimeout(waitT);
+ u.onend=()=>{if(mine())quiet()};
+ u.onerror=e=>{if(mine()&&e.error!=="interrupted"&&e.error!=="canceled")fail()};
+ waitT=setTimeout(fail,5000);
+ y.cancel();y.speak(u);
+}
+const german=()=>(window.speechSynthesis?.getVoices()||[]).filter(v=>/^de/i.test(v.lang));
+// every German voice the phone really has, plus a speed line (left slower, middle normal, right faster)
+let picked="",speed=1;try{picked=localStorage.getItem("voiceid")||"";speed=+localStorage.getItem("speed")||1}catch(e){}
+const speedName=()=>speed===1?"Normal":speed+"x";
+function marks(){
+ const extra=german().slice(1),cur=extra.some(v=>v.voiceURI===picked)?picked:"";
+ const btn=(v,label,on)=>`<button type="button" data-v="${esc(v)}" aria-pressed="${on}">${esc(label)}</button>`;
+ $("vbox").innerHTML=btn("","Default",!cur)
+  +extra.map((v,i)=>btn(v.voiceURI,`Voice ${i+2} (${v.lang.replace("_","-")})`,v.voiceURI===cur)).join("")
+  +`<div class="speed"><label for="speed">Speed: <b id="spv">${speedName()}</b></label><input type="range" id="speed" min="0.5" max="1.5" step="0.1" value="${speed}"><div><span>Slow</span><span>Normal</span><span>Fast</span></div></div>`;
+}
+const sample="Guten Tag! Wie geht es dir?";
+$("vbox").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+ const val=picked=b.dataset.v;try{localStorage.setItem("voiceid",picked)}catch(x){}
+ marks();speak(sample,[...$("vbox").querySelectorAll("button")].find(x=>x.dataset.v===val))};
+$("vbox").oninput=e=>{if(e.target.id!=="speed")return;speed=+e.target.value;$("spv").textContent=speedName();
+ try{localStorage.setItem("speed",speed)}catch(x){}};
+$("vbox").onchange=e=>{if(e.target.id==="speed")speak(sample,$("vbox").querySelector('[aria-pressed="true"]'))};
+document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{const x=$(b.dataset.open);x.hidden=!x.hidden;b.setAttribute("aria-expanded",!x.hidden)});
+// creator name and Facebook link can be filled in once
+let saveCreator=async c=>localStorage.setItem("creator",JSON.stringify(c)),creatorSet=false;
+const FB_OK=/^https:\/\/([a-z0-9-]+\.)?(facebook\.com|fb\.com|fb\.me)\/.+/i;
+function showCreator(c){
+ creatorSet=!!c;$("cedit").hidden=creatorSet;
+ if(!c)return;
+ $("creator").textContent=c.name;
+ if(FB_OK.test(c.fb))$("creator").href=c.fb;
+}
+function editCreator(){
+ if(creatorSet||$("cform"))return;
+ const f=document.createElement("form");f.id="cform";f.className="sublist";f.style.paddingLeft=0;
+ f.innerHTML=`<label>Name<input name="nm" value="${esc($("creator").textContent)}" maxlength="40" required></label><label>Facebook link<input name="fb" inputmode="url" placeholder="https://www.facebook.com/..." required></label><button type="submit">Save (ekbar)</button><button type="button">Batil</button>`;
+ $("cbox").append(f);
+ f.querySelector('[type=button]').onclick=()=>f.remove();
+ const fb=f.elements.fb;fb.oninput=()=>fb.setCustomValidity("");
+ f.onsubmit=async e=>{e.preventDefault();
+  let v=fb.value.trim();if(!/^https?:/i.test(v))v="https://"+v;v=v.replace(/^http:/i,"https:");
+  if(!FB_OK.test(v)){fb.setCustomValidity("Facebook profile link dao");fb.reportValidity();return}
+  const c={name:f.elements.nm.value.trim()||"Alamgir Hosen",fb:v};
+  try{await saveCreator(c)}catch(err){f.querySelector('[type=submit]').textContent="Save hoy ni, abar chapo";return}
+  f.remove();showCreator(c)};
+}
+$("cedit").onclick=editCreator;
+$("creator").onclick=e=>{if(!$("creator").href){e.preventDefault();editCreator()}};
+async function loadCreator(id,db){
+ let c=null;
+ if(id){const d=db.doc("data/users/"+id+"/creator"),snap=await d.get();if(snap.exists)c=snap.data();saveCreator=x=>d.set(x)}
+ else try{c=JSON.parse(localStorage.getItem("creator"))}catch(e){}
+ showCreator(c||{name:"Alamgir Hosen",fb:"https://www.facebook.com/share/1JpTituED5/"});
+}
+const drawer=open=>{$("panel").hidden=$("shade").hidden=!open;$("menu").setAttribute("aria-expanded",open);if(open){marks();account()}};
+$("menu").onclick=()=>drawer(true);$("shade").onclick=()=>drawer(false);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")drawer(false)});
+// signing in is handled by Claude itself; the page never asks for a password
+let signedIn=false;
+// this page cannot reach Google or Facebook; the installed app replaces account() with the real login
+function account(){
+ $("account").innerHTML='<button type="button" id="lbtn" aria-expanded="false">Login Account</button><div id="lbox" class="sublist" hidden><button type="button">Login with Google</button><button type="button">Login with Facebook</button></div>';
+ const box=$("lbox");$("lbtn").onclick=()=>{box.hidden=!box.hidden;$("lbtn").setAttribute("aria-expanded",!box.hidden)};
+}
+if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=()=>marks();
+function alertLine(t){$("msg").textContent=t;$("msg").scrollIntoView({block:"nearest"})}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-say]");if(!b)return;
+ const w=W.find(x=>x.n===+b.dataset.say);
+ speak(mode==="art"&&!done?split(w)[1]:w.de,b)});
+function count(){
+ if(!READ){$("count").textContent="";return}
+ const f=filtered(),a=f.filter(w=>READ.has(w.n)).length;
+ $("count").textContent=`Porechi: ${READ.size} / ${W.length}`+(f.length<W.length?` · ${$("kap").value==="0"?"(All-K)":`(K-${$("kap").value})`} ${$("pos").value||"All"} ${a} / ${f.length}`:"");
+}
+$("list").onclick=async e=>{const b=e.target.closest(".tick");if(!b)return;
+ const n=+b.dataset.n,on=!READ.has(n);on?READ.add(n):READ.delete(n);
+ b.setAttribute("aria-pressed",on);count();
+ try{await saveRead()}catch(err){$("count").textContent="Save hoy ni. Page reload koro."}};
+async function loadRead(id,db){
+ if(id){const d=db.doc("data/users/"+id+"/read"),snap=await d.get();
+  READ=new Set(snap.exists?snap.data().ids:[]);
+  let q=Promise.resolve();saveRead=()=>q=q.catch(()=>{}).then(()=>d.set({ids:[...READ]}));
+ }else{let a=[];try{a=JSON.parse(localStorage.getItem("read"))||[]}catch(e){}
+  READ=new Set(a);saveRead=async()=>localStorage.setItem("read",JSON.stringify([...READ]));}
+ if(W.length&&mode==="list")list();
+}
+function start(){
+ pool=filtered();
+ if(mode==="art")pool=W.filter(w=>(!+$("kap").value||w.k===+$("kap").value)&&w.pos==="Noun"&&split(w)[0]);
+ if(pool.length<2){$("msg").textContent="Ei filter-e quiz khelar moto word nai. Onno type bachho.";return}
+ $("quiz").hidden=false;queue=mix(pool).slice(0,15);lives=3;score=streak=n=0;next();
+}
+function stats(){$("lives").textContent="❤️".repeat(lives)||"💔";$("score").textContent=`Point: ${score}${streak>1?"  🔥"+streak:""}`;$("best").textContent=`Best: ${get()}`}
+function next(){
+ if(!lives||!queue.length){
+  $("word").textContent=lives?"🏆 Round shesh!":"Game over";$("word").className="word";
+  $("pron").textContent="";$("hint").textContent=`Tomar point: ${score}`;$("opts").innerHTML="";
+  $("next").textContent="Abar khelo";$("next").onclick=start;$("next").hidden=false;stats();return}
+ cur=queue.shift();done=false;n++;$("next").hidden=true;
+ $("word").textContent=mode==="art"?split(cur)[1]:cur.de;$("word").className="word";
+ $("pron").innerHTML=(mode==="art"?"":esc(cur.pr))+sayBtn(cur.n);
+ $("hint").textContent=mode==="art"?`${cur.en} · ${cur.bn}`:"Er mane ki?";
+ const box=$("opts");box.innerHTML="";box.className=mode==="art"?"art":"";
+ let opts;
+ if(mode==="art")opts=["der","die","das"];
+ else{ // wrong answers come from the same word type
+  const seen=new Set([cur.en]);opts=[cur];
+  for(const w of mix(W.filter(w=>w.pos===cur.pos))){if(opts.length===4)break;if(!seen.has(w.en)){seen.add(w.en);opts.push(w)}}
+  opts=mix(opts)}
+ const art=split(cur)[0].split("/");
+ opts.forEach(o=>{const b=document.createElement("button");
+  const right=mode==="art"?art.includes(o):o===cur;
+  b.textContent=mode==="art"?o:`${o.en} · ${o.bn}`;if(mode==="art")b.className=o;
+  b.dataset.r=right?1:"";b.onclick=()=>pick(b,right);box.append(b)});
+ stats();
+}
+function pick(b,right){
+ if(done)return;done=true;
+ if(right){streak++;score+=10+Math.min(streak-1,5)*2}
+ else{streak=0;lives--;b.classList.add("no");queue.splice(3,0,cur)}
+ if(score>get())try{localStorage.setItem(key(),score)}catch(e){}
+ [...$("opts").children].find(x=>x.dataset.r).classList.add("ok");
+ $("word").innerHTML=paint(cur);$("pron").innerHTML=esc(cur.pr)+sayBtn(cur.n);
+ $("hint").textContent=(right?"Richtig! ":"Falsch. ")+`${cur.en} · ${cur.bn}`;
+ $("next").textContent="Porer word →";$("next").onclick=next;$("next").hidden=false;stats();
+}
+$("rule").innerHTML=["die","der","das"].map(g=>`<h2 class="${g}">${g}</h2><p>Endung: -${END[g].split(" ").join(", -")}${g==="das"?", Ge-":""}</p>`).join("");
+$("kap").innerHTML='<option value="0">All Kapitel</option>'+KN.slice(1).map((t,i)=>`<option value="${i+1}">${i+1}. ${t}</option>`).join("");
+document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mode=b.dataset.m;if(W.length)render()});
+$("kap").onchange=$("pos").onchange=render;
+$("q").oninput=()=>{shown=50;list()};$("more").onclick=()=>{shown+=50;list()};
+// heading and tab names can be changed once; after saving, the edit button is gone
+const SLOTS=()=>[$("title"),...document.querySelectorAll("[data-m]")];
+const NAMES=["Heading","Button 1","Button 2","Button 3","Button 4"];
+let doc=null;
+const show=t=>SLOTS().forEach((el,i)=>{if(t[i])el.textContent=t[i]});
+const localGet=()=>{try{return JSON.parse(localStorage.getItem("labels"))}catch(e){return null}};
+$("lab").onclick=()=>{
+ $("lab").hidden=true;
+ const f=document.createElement("form");f.className="item form";
+ f.innerHTML=SLOTS().map((el,i)=>`<label>${NAMES[i]}<input name="t${i}" value="${esc(el.textContent)}" maxlength="30" required></label>`).join("")
+  +'<p class="sub">Save korle ar edit kora jabe na. Bhalo kore dekhe nao.</p><p class="hint" role="status"></p><div class="row"><button type="submit">Save</button><button type="button">Batil</button></div>';
+ $("labbox").append(f);
+ const close=()=>{f.remove();$("lab").hidden=false};
+ f.querySelector('[type=button]').onclick=close;
+ f.onsubmit=async e=>{e.preventDefault();
+  const t=SLOTS().map((el,i)=>f.elements["t"+i].value.trim()||el.textContent);
+  try{if(doc)await doc.set({t});else localStorage.setItem("labels",JSON.stringify(t))}
+  catch(err){f.querySelector(".hint").textContent="Save hoy ni. Abar cheshta koro.";return}
+  show(t);f.remove()};
+};
+async function loadLabels(){
+ const db=await window.claude?.use("db"),user=await window.claude?.use("user");
+ const id=db&&user?await user.id():null;
+ let t=null;
+ if(id){doc=db.doc("data/users/"+id+"/labels");const snap=await doc.get();if(snap.exists)t=snap.data().t}
+ else t=localGet();
+ if(t)show(t);
+ signedIn=!!id;if(!$("panel").hidden)account();
+ await loadCreator(id,db);
+ await loadRead(id,db);
+}
+loadLabels().catch(()=>{});
+fetch("words.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+ W=d.map(([n,k,pos,de,pr,pl,en,bn])=>({n,k,pos,de,pr,pl,en,bn}));
+ $("pos").innerHTML='<option value="">Topic Type</option>'+[...new Set(W.map(w=>w.pos))].map(p=>`<option>${p}</option>`).join("");
+ render();
+}).catch(()=>$("msg").textContent="Word load hoy ni. Page ta reload koro.");
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script><style>#ask{width:240px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--fg)}
+#ask::backdrop{background:rgb(0 0 0/.5)}#ask b{display:block;font-size:16px}#ask label{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px;color:var(--fg)}
+#ask input{width:auto}#ask div{display:flex;justify-content:space-between}#ask button{font-size:14px;padding:4px 16px;border-radius:20px}</style>
+<dialog id="ask"><b id="askname"></b><label><input type="checkbox" id="askskip"> Don't ask again</label><div><button type="button" id="askno">Cancel</button><button type="button" id="askyes">Open</button></div></dialog>
+<script>
+(()=>{const a=$("creator");
+a.addEventListener("click",e=>{let skip=false;try{skip=!!localStorage.getItem("skipask")}catch(x){}
+ if(skip||!a.href)return;e.preventDefault();$("askname").textContent=a.textContent;$("ask").showModal()});
+$("askno").onclick=()=>$("ask").close();
+$("askyes").onclick=()=>{if($("askskip").checked)try{localStorage.setItem("skipask","1")}catch(x){}
+ $("ask").close();window.open(a.href,"_blank","noopener")}})();
+</script>
+<script>
+// Offline, device-local accounts. No external authentication service required.
+(()=>{
+ let current=null,opened=false;
+ const USERS_KEY='wq_local_users_v1',SESSION_KEY='wq_local_session_v1';
+ const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt)n.textContent=txt;if(cls)n.className=cls;if(tag==='button')n.type='button';return n};
+ const readUsers=()=>{try{const x=JSON.parse(localStorage.getItem(USERS_KEY)||'{}');return x&&typeof x==='object'?x:{}}catch(e){return {}}};
+ const hash=async value=>{const bytes=new TextEncoder().encode(value);const digest=await crypto.subtle.digest('SHA-256',bytes);return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+ function render(){
+  const box=$('account');if(!box)return;
+  const main=el('button',current?current.name:'Login Account');main.setAttribute('aria-expanded',String(opened));
+  const sub=el('div','','sublist');sub.hidden=!opened;
+  main.onclick=()=>{opened=!opened;render()};
+  if(current){sub.append(el('p','Logged in as '+current.name));const out=el('button','Logout');out.onclick=()=>{localStorage.removeItem(SESSION_KEY);current=null;opened=false;render();};sub.append(out)}
+  else {
+   const form=document.createElement('form');form.className='item';
+   const heading=el('p','Create account or login');heading.style.fontWeight='700';form.append(heading);
+   const nameLabel=el('label','Username');const name=document.createElement('input');name.name='username';name.autocomplete='username';name.required=true;name.minLength=3;name.maxLength=30;name.placeholder='At least 3 characters';nameLabel.append(name);form.append(nameLabel);
+   const passLabel=el('label','Password');const pass=document.createElement('input');pass.type='password';pass.name='password';pass.autocomplete='current-password';pass.required=true;pass.minLength=6;pass.placeholder='At least 6 characters';passLabel.append(pass);form.append(passLabel);
+   const status=el('p','','hint');status.setAttribute('role','status');form.append(status);
+   const actions=el('div','','row');const login=el('button','Login');login.type='submit';const register=el('button','Create account');register.type='button';actions.append(login,register);form.append(actions);
+   const clean=()=>name.value.trim().toLowerCase();
+   const enter=user=>{current=user;localStorage.setItem(SESSION_KEY,JSON.stringify(user));opened=false;render();};
+   form.onsubmit=async e=>{e.preventDefault();const username=clean(),password=pass.value;if(username.length<3||password.length<6){status.textContent='Username 3+ and password 6+ characters din.';return}try{const users=readUsers(),record=users[username];if(!record){status.textContent='Account paoa jayni. Age Create account korun.';return}if(await hash(password)!==record.passwordHash){status.textContent='Password vul. Abar cheshta korun.';return}enter({username,name:record.name})}catch(err){status.textContent='Login kora jayni. Browser-er storage/secure context check korun.'}};
+   register.onclick=async()=>{const username=clean(),password=pass.value;if(username.length<3||password.length<6){status.textContent='Username 3+ and password 6+ characters din.';return}try{const users=readUsers();if(users[username]){status.textContent='Ei username age thekei ache. Login korun.';return}users[username]={name:name.value.trim(),passwordHash:await hash(password)};localStorage.setItem(USERS_KEY,JSON.stringify(users));enter({username,name:name.value.trim()})}catch(err){status.textContent='Account create hoyni. Browser storage available kina check korun.'}};
+   sub.append(form);
+  }
+  box.replaceChildren(main,sub);
+ }
+ try{const saved=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');if(saved&&saved.username&&readUsers()[saved.username])current=saved}catch(e){}
+ account=render;
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render,{once:true});else render();
+})();
+</script></body></html>
